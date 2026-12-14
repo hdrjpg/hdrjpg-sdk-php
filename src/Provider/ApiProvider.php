@@ -16,7 +16,7 @@ use TinCat\HdrjpgSdkPhp\Exception\ApiUnauthorizedException;
 
 class ApiProvider
 {
-    const VERSION = '1.1.0';
+    const VERSION = '1.2.0';
 
     private string $apiKey;
     private string $hostIsHttps;

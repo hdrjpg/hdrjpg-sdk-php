@@ -8,6 +8,7 @@ use TinCat\HdrjpgSdkPhp\Provider\ApiProvider;
 use TinCat\HdrjpgSdkPhp\Entity\ConversionFile;
 use TinCat\HdrjpgSdkPhp\Service\ResponseBuilderFile;
 use TinCat\HdrjpgSdkPhp\Exception\ApiClientException;
+use TinCat\HdrjpgSdkPhp\Exception\ApiNotFoundException;
 use TinCat\HdrjpgSdkPhp\Exception\ConversionFailedException;
 use TinCat\HdrjpgSdkPhp\Service\ResponseBuilderSingleConversion;
 
@@ -112,26 +113,66 @@ class Client
         string $destinationDirectory = ''
     ): string
     {
+        return $this->downloadFile('download', $conversionUuid, $destinationDirectory);
+    }
+
+    /**
+     * Downloads the conversion's source image as HDRJPG converted it, cleaned of its personal metadata (GPS, dates,
+     * serial numbers, maker notes...), in its original format and with its HDR information intact.
+     * Available when the conversion can be downloaded and its isSourceCleaned is true.
+     * @param string $conversionUuid
+     * @param string $destinationDirectory If not specified, the default system temp directory will be used.
+     * @return string The complete downloaded file path
+     * @throws ApiNotFoundException When the source could not be cleaned, or the conversion's files are not available
+     */
+    function downloadConversionSource(
+        string $conversionUuid,
+        string $destinationDirectory = ''
+    ): string
+    {
+        return $this->downloadFile('download-source', $conversionUuid, $destinationDirectory);
+    }
+
+    /**
+     * Downloads the file an endpoint answers with for a conversion, under the name the API gives it
+     * @return string The complete downloaded file path
+     */
+    private function downloadFile(
+        string $endpoint,
+        string $conversionUuid,
+        string $destinationDirectory
+    ): string
+    {
         if (!$destinationDirectory) {
             $destinationDirectory = sys_get_temp_dir();
         }
 
         $tempFilePath = sys_get_temp_dir().'/'.uniqid();
 
-        $fileName =
-            $this->apiProvider->query(
-                new ResponseBuilderFile,
-                'download',
-                'GET',
-                [
-                    'conversionUuid' => $conversionUuid
-                ],
-                [],
-                $tempFilePath
-            );
+        try {
+            $fileName =
+                $this->apiProvider->query(
+                    new ResponseBuilderFile,
+                    $endpoint,
+                    'GET',
+                    [
+                        'conversionUuid' => $conversionUuid
+                    ],
+                    [],
+                    $tempFilePath
+                );
 
-        $finalFilePath = rtrim($destinationDirectory, '/').'/'.$fileName;
-        rename($tempFilePath, $finalFilePath);
+            $finalFilePath = rtrim($destinationDirectory, '/').'/'.basename($fileName);
+            if (!rename($tempFilePath, $finalFilePath)) {
+                throw new ApiClientException('Could not store the downloaded file in '.$destinationDirectory);
+            }
+        } finally {
+            // An error response is written to the file too
+            if (is_file($tempFilePath)) {
+                unlink($tempFilePath);
+            }
+        }
+
         return $finalFilePath;
     }
 

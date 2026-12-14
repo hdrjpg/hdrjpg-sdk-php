@@ -33,6 +33,11 @@ class Conversion
     public int $estimatedRemainingTime;
     public ?string $blurHash;
     public ?string $averageColor;
+    /**
+     * Whether the source image was cleaned of its personal metadata, so it can be downloaded with
+     * Client::downloadConversionSource. Null until the conversion has been prepared
+     */
+    public ?bool $isSourceCleaned = null;
     public array $variants;
 
     public function isCanBeDownloaded(): bool

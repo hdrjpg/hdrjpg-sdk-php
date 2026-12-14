@@ -62,6 +62,18 @@ $client->convert(
 ## Advanced usage
 Conversion is internally a three steps process that can be leveraged individually to better suit your implementation workflow. If you need finer control over this process, see the file [examples/advanced-convert.php](examples/advanced-convert.php) for an example on how to perform the conversion steps separately.
 
+## Getting the source image back, without its personal metadata
+HDRJPG removes the personal metadata of every source image (GPS position, dates, serial numbers, maker notes) and keeps its HDR information. To publish or store that cleaned file instead of your original, download it once the conversion is ready:
+
+```php
+$conversion = $client->getConversion($conversionUuid);
+if ($conversion->isSourceCleaned) {
+    $filePath = $client->downloadConversionSource($conversionUuid, '/tmp');
+}
+```
+
+When a source could not be cleaned, `isSourceCleaned` is `false`, the conversion works as usual and `downloadConversionSource` throws an `ApiNotFoundException`.
+
 ## API key
 [Create a free HDRJPG account](https://hdrjpg.com/signup) to get your API key. The free plan includes 300 conversions a month, with a watermark; see [pricing](https://hdrjpg.com/pricing) for the paid plan.
 

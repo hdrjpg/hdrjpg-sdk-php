@@ -45,6 +45,7 @@ class ResponseBuilderConversion extends ResponseBuilder
             $conversion->estimatedRemainingTime = intval($data['estimatedRemainingTime'] ?? 0);
             $conversion->blurHash = $data['blurHash'] ?: null;
             $conversion->averageColor = $data['averageColor'] ?: null;
+            $conversion->isSourceCleaned = $data['isSourceCleaned'] ?? null;
 
             if ($data['variants']) {
                 foreach ($data['variants'] as $variantData) {
